@@ -1,11 +1,10 @@
-import { randomBytes } from 'node:crypto'
-
 // TEMPORARY. Delete this folder to remove the manual obligation calculation page.
-// Update json builds a new scheme id for 2026. The API reads those query fields
-// and builds the sample calculation. A request does not post a calculation body.
+// The scheme id matches the submissions test page batches. Update json restores
+// that scheme for 2026. Calc obligation sends these fields as query parameters.
+// A request does not post a calculation body.
 
 const exampleYear = 2026
-const schemeOrgIdBytes = 12
+const schemeOrgId = '674a1b2c3d4e5f6789012345'
 
 export const defaultExampleKind = 'full'
 
@@ -15,13 +14,9 @@ function pretty(value) {
   return JSON.stringify(value, null, 2)
 }
 
-function schemeOrgId() {
-  return randomBytes(schemeOrgIdBytes).toString('hex')
-}
-
 function fullKey() {
   return {
-    schemeOrgId: schemeOrgId(),
+    schemeOrgId,
     compliancePeriodYear: exampleYear
   }
 }

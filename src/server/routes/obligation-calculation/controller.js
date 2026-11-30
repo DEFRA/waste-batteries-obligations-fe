@@ -1,9 +1,6 @@
 import { statusCodes } from '#/server/common/constants/status-codes.js'
 
-import {
-  addObligationCalculationVersion,
-  createObligationCalculation
-} from './obligation-calculation-api.js'
+import { calculateObligation } from './obligation-calculation-api.js'
 import {
   buildExampleCalculation,
   defaultExampleKind,
@@ -11,10 +8,9 @@ import {
 } from './example-calculation.js'
 
 const pageTitle = 'Obligation calculation test page'
-const heading = 'Obligation calculation saving'
+const heading = 'Obligation calculation'
 const temporaryLabel = 'Temporary test page'
 const calculationView = 'obligation-calculation/index'
-const patchIntent = 'patch'
 
 function selectedKind(value) {
   return exampleKinds.some((kind) => kind.value === value)
@@ -27,11 +23,7 @@ function scrollTarget(intent) {
     return 'request-json'
   }
 
-  if (intent === patchIntent) {
-    return 'add-version'
-  }
-
-  return 'create-calculation'
+  return 'calc-obligation'
 }
 
 export function obligationCalculationPage(request, values = {}) {
@@ -155,39 +147,21 @@ function accessToken(request) {
   return request.auth.credentials.accessToken
 }
 
-function missingJsonMessage(intent) {
-  if (intent === patchIntent) {
-    return 'Enter the JSON to add a version'
-  }
-
-  return 'Enter the JSON to post'
+function missingJsonMessage() {
+  return 'Enter the JSON to calculate'
 }
 
-function postCalculation(request, h, page) {
+function calculate(request, h, page) {
   return callApi(
     request,
     h,
     page,
     () =>
-      createObligationCalculation({
+      calculateObligation({
         key: page.key,
         accessToken: accessToken(request)
       }),
-    'Could not post the obligation calculation'
-  )
-}
-
-function addVersion(request, h, page) {
-  return callApi(
-    request,
-    h,
-    page,
-    () =>
-      addObligationCalculationVersion({
-        key: page.key,
-        accessToken: accessToken(request)
-      }),
-    'Could not add an obligation calculation version'
+    'Could not calculate the obligation'
   )
 }
 
@@ -210,13 +184,7 @@ function submitParsed(request, h, page, parsed) {
     return rejectJson(h, request, page, 'Enter valid JSON')
   }
 
-  const withKey = { ...page, key }
-
-  if (request.payload.intent === patchIntent) {
-    return addVersion(request, h, withKey)
-  }
-
-  return postCalculation(request, h, withKey)
+  return calculate(request, h, { ...page, key })
 }
 
 export const obligationCalculationPostController = {
@@ -237,12 +205,7 @@ export const obligationCalculationPostController = {
     const page = { exampleKind, calculationJson, scrollTo }
 
     if (calculationJson.trim() === '') {
-      return rejectJson(
-        h,
-        request,
-        page,
-        missingJsonMessage(request.payload.intent)
-      )
+      return rejectJson(h, request, page, missingJsonMessage())
     }
 
     return submitParsed(request, h, page, parsedJson(calculationJson))

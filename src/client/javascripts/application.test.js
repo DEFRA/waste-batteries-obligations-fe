@@ -25,7 +25,7 @@ describe('#application', () => {
     const scrollIntoView = vi.fn()
     const documentStub = {
       querySelector: vi.fn(() => ({
-        dataset: { scrollTo: 'create-calculation' }
+        dataset: { scrollTo: 'calc-obligation' }
       })),
       getElementById: vi.fn(() => ({ scrollIntoView }))
     }
@@ -33,9 +33,7 @@ describe('#application', () => {
     await loadApplication(documentStub)
 
     expect(documentStub.querySelector).toHaveBeenCalledWith('[data-scroll-to]')
-    expect(documentStub.getElementById).toHaveBeenCalledWith(
-      'create-calculation'
-    )
+    expect(documentStub.getElementById).toHaveBeenCalledWith('calc-obligation')
     expect(scrollIntoView).toHaveBeenCalled()
   })
 
