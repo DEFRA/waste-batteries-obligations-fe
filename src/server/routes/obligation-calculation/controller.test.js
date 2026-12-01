@@ -98,7 +98,7 @@ describe('#obligationCalculationController', () => {
     expect(statusCode).toBe(statusCodes.ok)
     expect(result).toContain('Obligation calculation test page')
     expect(result).toContain('obligation-calculation-temporary-banner')
-    expect(result).toContain('>Obligation calculation saving</h1>')
+    expect(result).toContain('>Obligation calculation</h1>')
     expect(result).toContain(
       'This screen is only for trying the obligation calculations API. It is not part of the live service and will be removed prior to go live.'
     )
@@ -109,26 +109,24 @@ describe('#obligationCalculationController', () => {
       'formaction="/obligation-calculation#request-json"'
     )
     expect(result).toContain(
-      'formaction="/obligation-calculation#create-calculation"'
+      'formaction="/obligation-calculation#calc-obligation"'
     )
-    expect(result).toContain('formaction="/obligation-calculation#add-version"')
-    expect(result.indexOf('id="create-calculation"')).toBeLessThan(
-      result.indexOf('id="add-version"')
-    )
-    expect(result).toContain('>Create</button>')
-    expect(result).toContain('>Add version</button>')
+    expect(result).toContain('>Calc obligation</button>')
+    expect(result).not.toContain('>Create</button>')
+    expect(result).not.toContain('>Add version</button>')
+    expect(result).toContain('674a1b2c3d4e5f6789012345')
     expect(result.match(/<option /g)).toHaveLength(1)
     expect(result).toContain('value="full" selected>Full key')
     expect(result).not.toContain('Omitted key')
     expect(result).not.toContain('<option disabled>')
     expect(result).toContain('Update json')
-    expect(schemeOrgId(result)).toMatch(/^[0-9a-f]{24}$/)
+    expect(schemeOrgId(result)).toBe('674a1b2c3d4e5f6789012345')
     expect(result).toContain('compliancePeriodYear')
     expect(result).toContain('2026')
     expect(result).toContain('name="crumb"')
   })
 
-  test('Should replace the example with a new scheme', async () => {
+  test('Should restore the submissions scheme', async () => {
     const fetchMock = vi.fn()
     globalThis.fetch = fetchMock
 
@@ -137,7 +135,6 @@ describe('#obligationCalculationController', () => {
       url: '/obligation-calculation',
       auth: signedIn
     })
-    const firstSchemeOrgId = schemeOrgId(getResponse.result)
 
     const { result, statusCode } = await server.inject({
       method: 'POST',
@@ -149,9 +146,10 @@ describe('#obligationCalculationController', () => {
         crumb: extractCrumb(getResponse.result),
         intent: 'update-json',
         exampleKind: 'full',
-        calculationJson: '{not json',
-        responseStatusCode: '201',
-        responseStatusText: 'Created',
+        calculationJson:
+          '{"schemeOrgId":"aaaaaaaaaaaaaaaaaaaaaaaa","compliancePeriodYear":2024}',
+        responseStatusCode: '200',
+        responseStatusText: 'OK',
         responseBody: '{"id":"kept-response"}'
       },
       auth: signedIn
@@ -162,27 +160,31 @@ describe('#obligationCalculationController', () => {
       /id="calculationJson"[^>]*>([\s\S]*?)<\/textarea>/
     )?.[1]
 
-    expect(schemeOrgId(result)).toMatch(/^[0-9a-f]{24}$/)
-    expect(schemeOrgId(result)).not.toBe(firstSchemeOrgId)
-    expect(textarea).not.toContain(firstSchemeOrgId)
-    expect(textarea).toContain('compliancePeriodYear')
+    expect(schemeOrgId(result)).toBe('674a1b2c3d4e5f6789012345')
+    expect(textarea).not.toContain('aaaaaaaaaaaaaaaaaaaaaaaa')
+    expect(textarea).toContain('2026')
     expect(result).toContain('value="full" selected')
     expect(result).toContain('data-scroll-to="request-json"')
-    expect(result).toContain('201 Created')
+    expect(result).toContain('200 OK')
     expect(result).toContain('kept-response')
-    expect(result).toContain('name="responseStatusCode" value="201"')
+    expect(result).toContain('name="responseStatusCode" value="200"')
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
-  test('Should show the API status and body after posting', async () => {
-    const fetchMock = vi
-      .fn()
-      .mockResolvedValue(
-        Response.json(
-          { id: '674a1b2c3d4e5f6789012347', version: 1, isCurrent: true },
-          { status: 201, statusText: 'Created' }
-        )
+  test('Should show the API status and body after calculating', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      Response.json(
+        [
+          {
+            id: '674a1b2c3d4e5f6789012347',
+            compliancePeriodYear: 2026,
+            version: 1,
+            isCurrent: true
+          }
+        ],
+        { status: 200, statusText: 'OK' }
       )
+    )
     globalThis.fetch = fetchMock
 
     const calculationJson = JSON.stringify({
@@ -191,13 +193,13 @@ describe('#obligationCalculationController', () => {
     })
 
     const { result, statusCode } = await signedInPost({
-      intent: 'post',
+      intent: 'calculate',
       calculationJson
     })
 
     expect(statusCode).toBe(statusCodes.ok)
-    expect(result).toContain('201 Created')
-    expect(result).toContain('data-scroll-to="create-calculation"')
+    expect(result).toContain('200 OK')
+    expect(result).toContain('data-scroll-to="calc-obligation"')
     expect(result).toContain('674a1b2c3d4e5f6789012347')
     expect(result).toMatch(/version(?:&quot;|"): 1/)
 
@@ -217,8 +219,8 @@ describe('#obligationCalculationController', () => {
         {
           title: 'Bad Request',
           errors: {
-            ObligationCalculation: [
-              'A current obligation calculation already exists for this scheme and compliance year.'
+            submissions: [
+              'No current POM submissions were found for this scheme in the years this submission affects.'
             ]
           }
         },
@@ -227,48 +229,16 @@ describe('#obligationCalculationController', () => {
     )
 
     const { result, statusCode } = await signedInPost({
-      intent: 'post',
+      intent: 'calculate',
       calculationJson:
         '{"schemeOrgId":"674a1b2c3d4e5f6789012345","compliancePeriodYear":2026}'
     })
 
     expect(statusCode).toBe(statusCodes.ok)
     expect(result).toContain('400 Bad Request')
-    expect(result).toContain('A current obligation calculation already exists')
-  })
-
-  test('Should patch a newer version', async () => {
-    const fetchMock = vi
-      .fn()
-      .mockResolvedValue(
-        Response.json(
-          { id: '674a1b2c3d4e5f6789012348', version: 2, isCurrent: true },
-          { status: 200, statusText: 'OK' }
-        )
-      )
-    globalThis.fetch = fetchMock
-
-    const { result, statusCode } = await signedInPost({
-      intent: 'patch',
-      calculationJson: JSON.stringify({
-        schemeOrgId: '674a1b2c3d4e5f6789012345',
-        compliancePeriodYear: 2026
-      })
-    })
-
-    expect(statusCode).toBe(statusCodes.ok)
-    expect(result).toContain('200 OK')
-    expect(result).toContain('data-scroll-to="add-version"')
-    expect(result).toContain('674a1b2c3d4e5f6789012348')
-
-    const [url, options] = fetchMock.mock.calls[0]
-    expect(url.pathname).toBe('/obligation-calculations')
-    expect(url.searchParams.get('schemeOrgId')).toBe('674a1b2c3d4e5f6789012345')
-    expect(url.searchParams.get('compliancePeriodYear')).toBe('2026')
-    expect(options).toEqual({
-      method: 'PATCH',
-      headers: jsonHeaders
-    })
+    expect(result).toContain(
+      'No current POM submissions were found for this scheme in the years this submission affects.'
+    )
   })
 
   test('Should post with no query when the key is omitted', async () => {
@@ -283,7 +253,7 @@ describe('#obligationCalculationController', () => {
     globalThis.fetch = fetchMock
 
     const { statusCode } = await signedInPost({
-      intent: 'post',
+      intent: 'calculate',
       calculationJson: '{}'
     })
 
@@ -303,7 +273,7 @@ describe('#obligationCalculationController', () => {
     globalThis.fetch = fetchMock
 
     const { statusCode } = await signedInPost({
-      intent: 'post',
+      intent: 'calculate',
       calculationJson: JSON.stringify({
         schemeOrgId: null,
         compliancePeriodYear: null
@@ -325,7 +295,7 @@ describe('#obligationCalculationController', () => {
     globalThis.fetch = fetchMock
 
     const { statusCode } = await signedInPost({
-      intent: 'post',
+      intent: 'calculate',
       calculationJson: JSON.stringify({
         schemeOrgId: '',
         compliancePeriodYear: ''
@@ -348,7 +318,7 @@ describe('#obligationCalculationController', () => {
     globalThis.fetch = fetchMock
 
     const { statusCode } = await signedInPost({
-      intent: 'post',
+      intent: 'calculate',
       calculationJson: JSON.stringify({
         schemeOrgId: { id: '674a1b2c3d4e5f6789012345' },
         compliancePeriodYear: 2026,
@@ -373,7 +343,7 @@ describe('#obligationCalculationController', () => {
     globalThis.fetch = fetchMock
 
     const { statusCode } = await signedInPost({
-      intent: 'post',
+      intent: 'calculate',
       calculationJson: JSON.stringify({
         schemeOrgId: '  674a1b2c3d4e5f6789012345  ',
         compliancePeriodYear: 2026
@@ -397,7 +367,7 @@ describe('#obligationCalculationController', () => {
     globalThis.fetch = fetchMock
 
     const { statusCode } = await signedInPost({
-      intent: 'post',
+      intent: 'calculate',
       calculationJson: JSON.stringify({
         schemeOrgId: '674a1b2c3d4e5f6789012345'
       })
@@ -415,7 +385,7 @@ describe('#obligationCalculationController', () => {
     globalThis.fetch = fetchMock
 
     const { result, statusCode } = await signedInPost({
-      intent: 'post',
+      intent: 'calculate',
       calculationJson: '[1, 2]'
     })
 
@@ -430,7 +400,7 @@ describe('#obligationCalculationController', () => {
     globalThis.fetch = fetchMock
 
     const { result, statusCode } = await signedInPost({
-      intent: 'post',
+      intent: 'calculate',
       calculationJson: '{not json'
     })
 
@@ -463,31 +433,17 @@ describe('#obligationCalculationController', () => {
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
-  test('Should ask for JSON before adding a version', async () => {
-    const fetchMock = vi.fn()
-    globalThis.fetch = fetchMock
-
-    const { result, statusCode } = await signedInPost({
-      intent: 'patch'
-    })
-
-    expect(statusCode).toBe(statusCodes.badRequest)
-    expect(result).toContain('Enter the JSON to add a version')
-    expect(result).toContain('data-scroll-to="add-version"')
-    expect(fetchMock).not.toHaveBeenCalled()
-  })
-
   test('Should ask for JSON when the calculation is empty', async () => {
     const fetchMock = vi.fn()
     globalThis.fetch = fetchMock
 
     const { result, statusCode } = await signedInPost({
-      intent: 'post'
+      intent: 'calculate'
     })
 
     expect(statusCode).toBe(statusCodes.badRequest)
-    expect(result).toContain('Enter the JSON to post')
-    expect(result).toContain('data-scroll-to="create-calculation"')
+    expect(result).toContain('Enter the JSON to calculate')
+    expect(result).toContain('data-scroll-to="calc-obligation"')
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
@@ -527,7 +483,7 @@ describe('#obligationCalculationController', () => {
       )
 
     const { result, statusCode } = await signedInPost({
-      intent: 'post',
+      intent: 'calculate',
       calculationJson: '{"schemeOrgId":"674a1b2c3d4e5f6789012345"}'
     })
 
@@ -545,7 +501,7 @@ describe('#obligationCalculationController', () => {
     )
 
     const { result, statusCode } = await signedInPost({
-      intent: 'post',
+      intent: 'calculate',
       calculationJson: '{"schemeOrgId":"674a1b2c3d4e5f6789012345"}'
     })
 
@@ -558,7 +514,7 @@ describe('#obligationCalculationController', () => {
     globalThis.fetch = vi.fn().mockRejectedValue(new Error('network down'))
 
     const { result, statusCode } = await signedInPost({
-      intent: 'post',
+      intent: 'calculate',
       calculationJson: '{"schemeOrgId":"674a1b2c3d4e5f6789012345"}'
     })
 
@@ -577,7 +533,7 @@ describe('#obligationCalculationController', () => {
     expect(page.calculationJson).toBe('')
     expect(page.crumb).toBe('crumb-token')
     expect(page.pageTitle).toBe('Obligation calculation test page')
-    expect(page.heading).toBe('Obligation calculation saving')
+    expect(page.heading).toBe('Obligation calculation')
     expect(page.temporaryLabel).toBe('Temporary test page')
     expect(page.breadcrumbs[1].text).toBe('Obligation calculation test page')
   })
@@ -591,17 +547,17 @@ describe('#buildExampleCalculation', () => {
   test('Should fall back to the full example for an unknown kind', () => {
     const body = parsedExample('not-a-kind')
 
-    expect(body.schemeOrgId).toMatch(/^[0-9a-f]{24}$/)
+    expect(body.schemeOrgId).toBe('674a1b2c3d4e5f6789012345')
     expect(body.compliancePeriodYear).toBe(2026)
   })
 
-  test('Should default to a full key', () => {
+  test('Should default to the submissions scheme for 2026', () => {
     const body = parsedExample()
 
     expect(defaultExampleKind).toBe('full')
-    expect(body.schemeOrgId).toMatch(/^[0-9a-f]{24}$/)
+    expect(body.schemeOrgId).toBe('674a1b2c3d4e5f6789012345')
     expect(body.compliancePeriodYear).toBe(2026)
-    expect(parsedExample().schemeOrgId).not.toBe(body.schemeOrgId)
+    expect(parsedExample()).toEqual(body)
   })
 
   test('Should list the full key as the only example', () => {

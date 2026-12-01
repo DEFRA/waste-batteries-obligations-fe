@@ -84,7 +84,7 @@ describe('auth routes', () => {
       expect(headers.location).toBe('/')
 
       const sessionCookie = headers['set-cookie'].find((cookie) =>
-        cookie.startsWith('userSession=')
+        cookie.startsWith('obligationsUserSession=')
       )
       expect(sessionCookie).toContain('HttpOnly')
       expect(sessionCookie).toContain('SameSite=Lax')
@@ -122,7 +122,7 @@ describe('auth routes', () => {
       )
       expect(location.searchParams.get('id_token_hint')).toBe('id-token-value')
       expect(location.searchParams.get('post_logout_redirect_uri')).toBe(
-        'http://localhost:3000/auth/sign-out-oidc'
+        'http://localhost:3002/auth/sign-out-oidc'
       )
       expect(location.searchParams.get('state')).toBeTruthy()
 
@@ -141,7 +141,7 @@ describe('auth routes', () => {
       expect(headers.location).toBe('/')
 
       const sessionCookie = headers['set-cookie'].find((cookie) =>
-        cookie.startsWith('userSession=')
+        cookie.startsWith('obligationsUserSession=')
       )
       expect(sessionCookie).toContain('Max-Age=0')
     })

@@ -14,7 +14,7 @@
 
   <div class="govuk-grid-row">
     <div class="govuk-grid-column-full">
-      <p class="govuk-body">This page sends the JSON below to the obligation calculations API and shows the status code and body. The API reads schemeOrgId and compliancePeriodYear as query parameters and builds the sample calculation. It does not use a request body. Update json replaces the request with a new scheme id for 2026. Create stores that calculation. Add version stores a newer version for the same scheme and year. Use both to check the calculation written to the database.</p>
+      <p class="govuk-body">This page sends the JSON below to the obligation calculations API and shows the status code and body. The API reads schemeOrgId and compliancePeriodYear as query parameters and does not use a request body. Calc obligation calculates the obligations affected by that scheme and submission year from the current POM submissions, stores them, and returns the calculations. Update json restores scheme 674a1b2c3d4e5f6789012345 for 2026, the scheme the submissions test page uses for its batches.</p>
 
       {% if errorMessage %}
         <div class="govuk-error-summary" data-module="govuk-error-summary">
@@ -64,8 +64,7 @@
         </div>
 
         <div class="govuk-button-group">
-          <button class="govuk-button obligation-calculation-scroll-target" data-module="govuk-button" id="create-calculation" name="intent" value="post" formaction="/obligation-calculation#create-calculation">Create</button>
-          <button class="govuk-button obligation-calculation-scroll-target" data-module="govuk-button" id="add-version" name="intent" value="patch" formaction="/obligation-calculation#add-version">Add version</button>
+          <button class="govuk-button obligation-calculation-scroll-target" data-module="govuk-button" id="calc-obligation" name="intent" value="calculate" formaction="/obligation-calculation#calc-obligation">Calc obligation</button>
         </div>
       </form>
 

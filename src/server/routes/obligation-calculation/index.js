@@ -42,7 +42,7 @@ export const obligationCalculation = {
             validate: {
               payload: Joi.object({
                 intent: Joi.string()
-                  .valid('post', 'patch', 'update-json')
+                  .valid('calculate', 'update-json')
                   .required(),
                 exampleKind: Joi.string()
                   .valid(
