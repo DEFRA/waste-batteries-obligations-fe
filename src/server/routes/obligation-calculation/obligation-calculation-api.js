@@ -40,11 +40,19 @@ function calculationPath(key) {
     : `${obligationCalculationsPath}?${query}`
 }
 
-export async function calculateObligation({ key, accessToken }) {
+async function sendCalculation({ key, accessToken, method }) {
   const response = await fetch(backendUrl(calculationPath(key)), {
-    method: 'POST',
+    method,
     headers: jsonHeaders(accessToken)
   })
 
   return readResponse(response)
+}
+
+export function calculateObligation({ key, accessToken }) {
+  return sendCalculation({ key, accessToken, method: 'POST' })
+}
+
+export function getObligationCalculations({ key, accessToken }) {
+  return sendCalculation({ key, accessToken, method: 'GET' })
 }
