@@ -1,6 +1,9 @@
 import { statusCodes } from '#/server/common/constants/status-codes.js'
 
-import { calculateObligation } from './obligation-calculation-api.js'
+import {
+  calculateObligation,
+  getObligationCalculations
+} from './obligation-calculation-api.js'
 import {
   buildExampleCalculation,
   defaultExampleKind,
@@ -11,6 +14,7 @@ const pageTitle = 'Obligation calculation test page'
 const heading = 'Obligation calculation'
 const temporaryLabel = 'Temporary test page'
 const calculationView = 'obligation-calculation/index'
+const getIntent = 'get'
 
 function selectedKind(value) {
   return exampleKinds.some((kind) => kind.value === value)
@@ -21,6 +25,10 @@ function selectedKind(value) {
 function scrollTarget(intent) {
   if (intent === 'update-json') {
     return 'request-json'
+  }
+
+  if (intent === getIntent) {
+    return 'get-calculations'
   }
 
   return 'calc-obligation'
@@ -147,7 +155,11 @@ function accessToken(request) {
   return request.auth.credentials.accessToken
 }
 
-function missingJsonMessage() {
+function missingJsonMessage(intent) {
+  if (intent === getIntent) {
+    return 'Enter the JSON to get'
+  }
+
   return 'Enter the JSON to calculate'
 }
 
@@ -162,6 +174,20 @@ function calculate(request, h, page) {
         accessToken: accessToken(request)
       }),
     'Could not calculate the obligation'
+  )
+}
+
+function readCalculations(request, h, page) {
+  return callApi(
+    request,
+    h,
+    page,
+    () =>
+      getObligationCalculations({
+        key: page.key,
+        accessToken: accessToken(request)
+      }),
+    'Could not get the obligation calculations'
   )
 }
 
@@ -182,6 +208,10 @@ function submitParsed(request, h, page, parsed) {
 
   if (!key) {
     return rejectJson(h, request, page, 'Enter valid JSON')
+  }
+
+  if (request.payload.intent === getIntent) {
+    return readCalculations(request, h, { ...page, key })
   }
 
   return calculate(request, h, { ...page, key })
@@ -205,7 +235,12 @@ export const obligationCalculationPostController = {
     const page = { exampleKind, calculationJson, scrollTo }
 
     if (calculationJson.trim() === '') {
-      return rejectJson(h, request, page, missingJsonMessage())
+      return rejectJson(
+        h,
+        request,
+        page,
+        missingJsonMessage(request.payload.intent)
+      )
     }
 
     return submitParsed(request, h, page, parsedJson(calculationJson))

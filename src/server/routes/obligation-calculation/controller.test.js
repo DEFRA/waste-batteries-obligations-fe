@@ -111,14 +111,20 @@ describe('#obligationCalculationController', () => {
     expect(result).toContain(
       'formaction="/obligation-calculation#calc-obligation"'
     )
+    expect(result).toContain(
+      'formaction="/obligation-calculation#get-calculations"'
+    )
     expect(result).toContain('>Calc obligation</button>')
+    expect(result).toContain('>Get calculations</button>')
     expect(result).not.toContain('>Create</button>')
     expect(result).not.toContain('>Add version</button>')
     expect(result).toContain('674a1b2c3d4e5f6789012345')
-    expect(result.match(/<option /g)).toHaveLength(1)
-    expect(result).toContain('value="full" selected>Full key')
+    expect(result.match(/<option /g)).toHaveLength(4)
+    expect(result).toContain('value="full" selected>Calc obligation')
+    expect(result).toContain('<option disabled>....................')
+    expect(result).toContain('value="get-year">Get with no scheme id')
+    expect(result).toContain('value="get-scheme">Get with scheme id')
     expect(result).not.toContain('Omitted key')
-    expect(result).not.toContain('<option disabled>')
     expect(result).toContain('Update json')
     expect(schemeOrgId(result)).toBe('674a1b2c3d4e5f6789012345')
     expect(result).toContain('compliancePeriodYear')
@@ -171,6 +177,38 @@ describe('#obligationCalculationController', () => {
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
+  test('Should restore a year-only get example', async () => {
+    const { result, statusCode } = await signedInPost({
+      intent: 'update-json',
+      exampleKind: 'get-year',
+      calculationJson:
+        '{"schemeOrgId":"674a1b2c3d4e5f6789012345","compliancePeriodYear":2024}'
+    })
+
+    expect(statusCode).toBe(statusCodes.ok)
+    const textarea = result.match(
+      /id="calculationJson"[^>]*>([\s\S]*?)<\/textarea>/
+    )?.[1]
+
+    expect(textarea).not.toContain('schemeOrgId')
+    expect(textarea).toContain('2026')
+    expect(result).toContain('value="get-year" selected')
+    expect(result).toContain('data-scroll-to="request-json"')
+  })
+
+  test('Should restore a scheme get example', async () => {
+    const { result, statusCode } = await signedInPost({
+      intent: 'update-json',
+      exampleKind: 'get-scheme',
+      calculationJson: '{"compliancePeriodYear":2024}'
+    })
+
+    expect(statusCode).toBe(statusCodes.ok)
+    expect(schemeOrgId(result)).toBe('674a1b2c3d4e5f6789012345')
+    expect(result).toContain('value="get-scheme" selected')
+    expect(result).toContain('2026')
+  })
+
   test('Should show the API status and body after calculating', async () => {
     const fetchMock = vi.fn().mockResolvedValue(
       Response.json(
@@ -211,6 +249,82 @@ describe('#obligationCalculationController', () => {
       method: 'POST',
       headers: jsonHeaders
     })
+  })
+
+  test('Should get calculations for a year when the scheme is omitted', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      Response.json(
+        [
+          {
+            id: '674a1b2c3d4e5f6789012347',
+            schemeOrgId: '674a1b2c3d4e5f6789012345',
+            compliancePeriodYear: 2026
+          },
+          {
+            id: '674a1b2c3d4e5f6789012348',
+            schemeOrgId: '674a1b2c3d4e5f6789012351',
+            compliancePeriodYear: 2026
+          }
+        ],
+        { status: 200, statusText: 'OK' }
+      )
+    )
+    globalThis.fetch = fetchMock
+
+    const { result, statusCode } = await signedInPost({
+      intent: 'get',
+      exampleKind: 'get-year',
+      calculationJson: JSON.stringify({ compliancePeriodYear: 2026 })
+    })
+
+    expect(statusCode).toBe(statusCodes.ok)
+    expect(result).toContain('200 OK')
+    expect(result).toContain('data-scroll-to="get-calculations"')
+    expect(result).toContain('674a1b2c3d4e5f6789012351')
+
+    const [url, options] = fetchMock.mock.calls[0]
+    expect(url.pathname).toBe('/obligation-calculations')
+    expect(url.searchParams.has('schemeOrgId')).toBe(false)
+    expect(url.searchParams.get('compliancePeriodYear')).toBe('2026')
+    expect(options).toEqual({
+      method: 'GET',
+      headers: jsonHeaders
+    })
+  })
+
+  test('Should get calculations for one scheme and year', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      Response.json(
+        [
+          {
+            id: '674a1b2c3d4e5f6789012347',
+            schemeOrgId: '674a1b2c3d4e5f6789012345',
+            compliancePeriodYear: 2026
+          }
+        ],
+        { status: 200, statusText: 'OK' }
+      )
+    )
+    globalThis.fetch = fetchMock
+
+    const { result, statusCode } = await signedInPost({
+      intent: 'get',
+      exampleKind: 'get-scheme',
+      calculationJson: JSON.stringify({
+        schemeOrgId: '674a1b2c3d4e5f6789012345',
+        compliancePeriodYear: 2026
+      })
+    })
+
+    expect(statusCode).toBe(statusCodes.ok)
+    expect(result).toContain('200 OK')
+    expect(result).toContain('data-scroll-to="get-calculations"')
+
+    const [url, options] = fetchMock.mock.calls[0]
+    expect(url.pathname).toBe('/obligation-calculations')
+    expect(url.searchParams.get('schemeOrgId')).toBe('674a1b2c3d4e5f6789012345')
+    expect(url.searchParams.get('compliancePeriodYear')).toBe('2026')
+    expect(options.method).toBe('GET')
   })
 
   test('Should show an API error body without hiding the status code', async () => {
@@ -447,6 +561,21 @@ describe('#obligationCalculationController', () => {
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
+  test('Should ask for JSON when the get is empty', async () => {
+    const fetchMock = vi.fn()
+    globalThis.fetch = fetchMock
+
+    const { result, statusCode } = await signedInPost({
+      intent: 'get',
+      exampleKind: 'get-year'
+    })
+
+    expect(statusCode).toBe(statusCodes.badRequest)
+    expect(result).toContain('Enter the JSON to get')
+    expect(result).toContain('data-scroll-to="get-calculations"')
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
   test('Should drop a stored response when the status code is blank', async () => {
     const { result, statusCode } = await signedInPost({
       intent: 'update-json',
@@ -560,7 +689,25 @@ describe('#buildExampleCalculation', () => {
     expect(parsedExample()).toEqual(body)
   })
 
-  test('Should list the full key as the only example', () => {
-    expect(exampleKinds).toEqual([{ value: 'full', text: 'Full key' }])
+  test('Should list the calculate example and the two get examples', () => {
+    expect(exampleKinds.map((kind) => kind.text)).toEqual([
+      'Calc obligation',
+      '....................',
+      'Get with no scheme id',
+      'Get with scheme id'
+    ])
+  })
+
+  test('Should build a year-only get request', () => {
+    expect(parsedExample('get-year')).toEqual({
+      compliancePeriodYear: 2026
+    })
+  })
+
+  test('Should build a scheme get request', () => {
+    expect(parsedExample('get-scheme')).toEqual({
+      schemeOrgId: '674a1b2c3d4e5f6789012345',
+      compliancePeriodYear: 2026
+    })
   })
 })
