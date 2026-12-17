@@ -14,11 +14,6 @@ export function buildNavigation(request) {
 
   if (request?.auth?.isAuthenticated) {
     navigation.push(
-      {
-        text: 'Example',
-        href: '/example',
-        current: request?.path === '/example'
-      },
       // TEMPORARY: delete with src/server/routes/obligation-calculation
       {
         text: 'Obligation calculation test page',

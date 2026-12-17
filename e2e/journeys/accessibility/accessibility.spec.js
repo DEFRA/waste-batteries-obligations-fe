@@ -15,24 +15,12 @@ const pages = [
   },
   { name: 'Home (signed in)', path: '/', user: operatorUser },
   { name: 'About (signed in)', path: '/about', user: operatorUser },
-  { name: 'Example', path: '/example', user: operatorUser },
   // TEMPORARY: delete with src/server/routes/obligation-calculation
   {
     name: 'Obligation calculation test page',
     expectedTitle: 'Obligation calculation test page',
     path: '/obligation-calculation',
     user: operatorUser
-  },
-  {
-    name: 'Example (validation error)',
-    path: '/example',
-    user: operatorUser,
-    hasErrors: true,
-    async act(page) {
-      await page.getByLabel('Example Text').fill('')
-      await page.getByRole('button', { name: 'Save' }).click()
-      await expect(page.getByText('There is a problem')).toBeVisible()
-    }
   },
   {
     name: 'No access',
@@ -42,7 +30,7 @@ const pages = [
 ]
 
 test.describe('Accessibility', { tag: '@a11y' }, () => {
-  for (const { name, path, user, act, hasErrors, expectedTitle } of pages) {
+  for (const { name, path, user, act, expectedTitle } of pages) {
     const open = async (page) => {
       if (user) {
         await signIn(page, user)
@@ -85,16 +73,13 @@ test.describe('Accessibility', { tag: '@a11y' }, () => {
     test(`${name} has a title that matches its heading`, async ({ page }) => {
       await open(page)
 
-      // GOV.UK pattern: "<h1> | <service>", prefixed "Error: " when the page
-      // shows a validation error, so screen readers announce it first
+      // GOV.UK pattern: "<h1> | <service>"
       const heading = (await page.locator('h1').innerText()).trim()
       const [titleStart] = (await page.title()).split(' | ')
 
       // The temporary obligation calculation page uses a test-page document
       // title and a different saving heading, so it can override the usual h1 match.
-      expect(titleStart).toBe(
-        `${hasErrors ? 'Error: ' : ''}${expectedTitle ?? heading}`
-      )
+      expect(titleStart).toBe(expectedTitle ?? heading)
     })
   }
 })

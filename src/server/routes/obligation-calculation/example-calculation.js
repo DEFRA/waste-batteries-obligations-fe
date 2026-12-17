@@ -5,7 +5,7 @@
 // A year reads every stored version for that year. A scheme narrows the year to one scheme.
 
 const exampleYear = 2026
-const schemeOrgId = '674a1b2c3d4e5f6789012345'
+const schemeOrgId = '000000000000000000000001'
 const dottedLine = '....................'
 
 export const defaultExampleKind = 'full'

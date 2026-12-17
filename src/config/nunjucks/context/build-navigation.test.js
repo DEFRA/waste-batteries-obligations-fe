@@ -37,17 +37,17 @@ describe('#buildNavigation', () => {
     ])
   })
 
-  test('Should show example navigation to signed-in users', () => {
+  test('Should show the obligation calculation page to signed-in users', () => {
     expect(
       buildNavigation(
         mockRequest({
-          path: '/example',
+          path: '/',
           auth: { isAuthenticated: true }
         })
       )
     ).toEqual([
       {
-        current: false,
+        current: true,
         text: 'Home',
         href: '/'
       },
@@ -55,11 +55,6 @@ describe('#buildNavigation', () => {
         current: false,
         text: 'About',
         href: '/about'
-      },
-      {
-        current: true,
-        text: 'Example',
-        href: '/example'
       },
       {
         current: false,
@@ -87,11 +82,6 @@ describe('#buildNavigation', () => {
         current: false,
         text: 'About',
         href: '/about'
-      },
-      {
-        current: false,
-        text: 'Example',
-        href: '/example'
       },
       {
         current: true,

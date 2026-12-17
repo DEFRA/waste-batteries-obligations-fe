@@ -118,7 +118,7 @@ describe('#obligationCalculationController', () => {
     expect(result).toContain('>Get calculations</button>')
     expect(result).not.toContain('>Create</button>')
     expect(result).not.toContain('>Add version</button>')
-    expect(result).toContain('674a1b2c3d4e5f6789012345')
+    expect(result).toContain('000000000000000000000001')
     expect(result.match(/<option /g)).toHaveLength(4)
     expect(result).toContain('value="full" selected>Calc obligation')
     expect(result).toContain('<option disabled>....................')
@@ -126,7 +126,7 @@ describe('#obligationCalculationController', () => {
     expect(result).toContain('value="get-scheme">Get with scheme id')
     expect(result).not.toContain('Omitted key')
     expect(result).toContain('Update json')
-    expect(schemeOrgId(result)).toBe('674a1b2c3d4e5f6789012345')
+    expect(schemeOrgId(result)).toBe('000000000000000000000001')
     expect(result).toContain('compliancePeriodYear')
     expect(result).toContain('2026')
     expect(result).toContain('name="crumb"')
@@ -166,7 +166,7 @@ describe('#obligationCalculationController', () => {
       /id="calculationJson"[^>]*>([\s\S]*?)<\/textarea>/
     )?.[1]
 
-    expect(schemeOrgId(result)).toBe('674a1b2c3d4e5f6789012345')
+    expect(schemeOrgId(result)).toBe('000000000000000000000001')
     expect(textarea).not.toContain('aaaaaaaaaaaaaaaaaaaaaaaa')
     expect(textarea).toContain('2026')
     expect(result).toContain('value="full" selected')
@@ -182,7 +182,7 @@ describe('#obligationCalculationController', () => {
       intent: 'update-json',
       exampleKind: 'get-year',
       calculationJson:
-        '{"schemeOrgId":"674a1b2c3d4e5f6789012345","compliancePeriodYear":2024}'
+        '{"schemeOrgId":"000000000000000000000001","compliancePeriodYear":2024}'
     })
 
     expect(statusCode).toBe(statusCodes.ok)
@@ -204,7 +204,7 @@ describe('#obligationCalculationController', () => {
     })
 
     expect(statusCode).toBe(statusCodes.ok)
-    expect(schemeOrgId(result)).toBe('674a1b2c3d4e5f6789012345')
+    expect(schemeOrgId(result)).toBe('000000000000000000000001')
     expect(result).toContain('value="get-scheme" selected')
     expect(result).toContain('2026')
   })
@@ -226,7 +226,7 @@ describe('#obligationCalculationController', () => {
     globalThis.fetch = fetchMock
 
     const calculationJson = JSON.stringify({
-      schemeOrgId: '674a1b2c3d4e5f6789012345',
+      schemeOrgId: '000000000000000000000001',
       compliancePeriodYear: 2026
     })
 
@@ -243,7 +243,7 @@ describe('#obligationCalculationController', () => {
 
     const [url, options] = fetchMock.mock.calls[0]
     expect(url.pathname).toBe('/obligation-calculations')
-    expect(url.searchParams.get('schemeOrgId')).toBe('674a1b2c3d4e5f6789012345')
+    expect(url.searchParams.get('schemeOrgId')).toBe('000000000000000000000001')
     expect(url.searchParams.get('compliancePeriodYear')).toBe('2026')
     expect(options).toEqual({
       method: 'POST',
@@ -257,7 +257,7 @@ describe('#obligationCalculationController', () => {
         [
           {
             id: '674a1b2c3d4e5f6789012347',
-            schemeOrgId: '674a1b2c3d4e5f6789012345',
+            schemeOrgId: '000000000000000000000001',
             compliancePeriodYear: 2026
           },
           {
@@ -298,7 +298,7 @@ describe('#obligationCalculationController', () => {
         [
           {
             id: '674a1b2c3d4e5f6789012347',
-            schemeOrgId: '674a1b2c3d4e5f6789012345',
+            schemeOrgId: '000000000000000000000001',
             compliancePeriodYear: 2026
           }
         ],
@@ -311,7 +311,7 @@ describe('#obligationCalculationController', () => {
       intent: 'get',
       exampleKind: 'get-scheme',
       calculationJson: JSON.stringify({
-        schemeOrgId: '674a1b2c3d4e5f6789012345',
+        schemeOrgId: '000000000000000000000001',
         compliancePeriodYear: 2026
       })
     })
@@ -322,7 +322,7 @@ describe('#obligationCalculationController', () => {
 
     const [url, options] = fetchMock.mock.calls[0]
     expect(url.pathname).toBe('/obligation-calculations')
-    expect(url.searchParams.get('schemeOrgId')).toBe('674a1b2c3d4e5f6789012345')
+    expect(url.searchParams.get('schemeOrgId')).toBe('000000000000000000000001')
     expect(url.searchParams.get('compliancePeriodYear')).toBe('2026')
     expect(options.method).toBe('GET')
   })
@@ -345,7 +345,7 @@ describe('#obligationCalculationController', () => {
     const { result, statusCode } = await signedInPost({
       intent: 'calculate',
       calculationJson:
-        '{"schemeOrgId":"674a1b2c3d4e5f6789012345","compliancePeriodYear":2026}'
+        '{"schemeOrgId":"000000000000000000000001","compliancePeriodYear":2026}'
     })
 
     expect(statusCode).toBe(statusCodes.ok)
@@ -434,7 +434,7 @@ describe('#obligationCalculationController', () => {
     const { statusCode } = await signedInPost({
       intent: 'calculate',
       calculationJson: JSON.stringify({
-        schemeOrgId: { id: '674a1b2c3d4e5f6789012345' },
+        schemeOrgId: { id: '000000000000000000000001' },
         compliancePeriodYear: 2026,
         regulatorNote: 'ignore me'
       })
@@ -459,7 +459,7 @@ describe('#obligationCalculationController', () => {
     const { statusCode } = await signedInPost({
       intent: 'calculate',
       calculationJson: JSON.stringify({
-        schemeOrgId: '  674a1b2c3d4e5f6789012345  ',
+        schemeOrgId: '  000000000000000000000001  ',
         compliancePeriodYear: 2026
       })
     })
@@ -468,7 +468,7 @@ describe('#obligationCalculationController', () => {
 
     const [url] = fetchMock.mock.calls[0]
     expect(url.searchParams.get('schemeOrgId')).toBe(
-      '  674a1b2c3d4e5f6789012345  '
+      '  000000000000000000000001  '
     )
   })
 
@@ -483,14 +483,14 @@ describe('#obligationCalculationController', () => {
     const { statusCode } = await signedInPost({
       intent: 'calculate',
       calculationJson: JSON.stringify({
-        schemeOrgId: '674a1b2c3d4e5f6789012345'
+        schemeOrgId: '000000000000000000000001'
       })
     })
 
     expect(statusCode).toBe(statusCodes.ok)
 
     const [url] = fetchMock.mock.calls[0]
-    expect(url.searchParams.get('schemeOrgId')).toBe('674a1b2c3d4e5f6789012345')
+    expect(url.searchParams.get('schemeOrgId')).toBe('000000000000000000000001')
     expect(url.searchParams.has('compliancePeriodYear')).toBe(false)
   })
 
@@ -613,7 +613,7 @@ describe('#obligationCalculationController', () => {
 
     const { result, statusCode } = await signedInPost({
       intent: 'calculate',
-      calculationJson: '{"schemeOrgId":"674a1b2c3d4e5f6789012345"}'
+      calculationJson: '{"schemeOrgId":"000000000000000000000001"}'
     })
 
     expect(statusCode).toBe(statusCodes.ok)
@@ -631,7 +631,7 @@ describe('#obligationCalculationController', () => {
 
     const { result, statusCode } = await signedInPost({
       intent: 'calculate',
-      calculationJson: '{"schemeOrgId":"674a1b2c3d4e5f6789012345"}'
+      calculationJson: '{"schemeOrgId":"000000000000000000000001"}'
     })
 
     expect(statusCode).toBe(statusCodes.ok)
@@ -644,7 +644,7 @@ describe('#obligationCalculationController', () => {
 
     const { result, statusCode } = await signedInPost({
       intent: 'calculate',
-      calculationJson: '{"schemeOrgId":"674a1b2c3d4e5f6789012345"}'
+      calculationJson: '{"schemeOrgId":"000000000000000000000001"}'
     })
 
     expect(statusCode).toBe(statusCodes.internalServerError)
@@ -676,7 +676,7 @@ describe('#buildExampleCalculation', () => {
   test('Should fall back to the full example for an unknown kind', () => {
     const body = parsedExample('not-a-kind')
 
-    expect(body.schemeOrgId).toBe('674a1b2c3d4e5f6789012345')
+    expect(body.schemeOrgId).toBe('000000000000000000000001')
     expect(body.compliancePeriodYear).toBe(2026)
   })
 
@@ -684,7 +684,7 @@ describe('#buildExampleCalculation', () => {
     const body = parsedExample()
 
     expect(defaultExampleKind).toBe('full')
-    expect(body.schemeOrgId).toBe('674a1b2c3d4e5f6789012345')
+    expect(body.schemeOrgId).toBe('000000000000000000000001')
     expect(body.compliancePeriodYear).toBe(2026)
     expect(parsedExample()).toEqual(body)
   })
@@ -706,7 +706,7 @@ describe('#buildExampleCalculation', () => {
 
   test('Should build a scheme get request', () => {
     expect(parsedExample('get-scheme')).toEqual({
-      schemeOrgId: '674a1b2c3d4e5f6789012345',
+      schemeOrgId: '000000000000000000000001',
       compliancePeriodYear: 2026
     })
   })
